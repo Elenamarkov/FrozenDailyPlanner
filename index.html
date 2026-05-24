@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="mk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-select=no">
+    <title>Frozen Daily Planner</title>
+    <link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght=700&family=Comfortaa:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --frozen-blue: #e0f4ff;
+            --ice-blue: #a4daf9;
+            --deep-blue: #006699;
+            --magic-purple: #7952b3;
+            --snow-white: rgba(255, 255, 255, 0.85);
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Comfortaa', cursive, sans-serif;
+            background: linear-gradient(135deg, #74ebd5 0%, #9ecefa 100%);
+            background-attachment: fixed;
+            color: #2c3e50;
+            margin: 0;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            background-image: radial-gradient(circle at 10% 15%, rgba(255,255,255,0.3) 1px, transparent 1px),
+                              radial-gradient(circle at 80% 80%, rgba(255,255,255,0.4) 2px, transparent 2px),
+                              linear-gradient(135deg, #9bdaf3 0%, #3a7bd5 100%);
+        }
+
+        .container {
+            width: 100%;
+            max-width: 480px; /* Совршено прилагодено за мобилен телефон */
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            font-family: 'Mountains of Christmas', cursive;
+            color: #0b4f6c;
+            text-align: center;
+            font-size: 2.3rem;
+            margin: 15px 0 5px 0;
+            text-shadow: 0px 4px 10px rgba(255, 255, 255, 0.8);
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #ffffff;
+            font-size: 0.85rem;
+            margin-bottom: 20px;
+            background: rgba(0, 102, 153, 0.4);
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-weight: bold;
+        }
+
+        /* Мобилни Картички за Деновите */
+        .day-card {
+            background: var(--snow-white);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            margin-bottom: 12px;
+            border: 2px solid #ffffff;
+            box-shadow: 0 4px 15px rgba(0, 50, 100, 0.1);
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .day-card.active-day {
+            border-color: var(--magic-purple);
+            box-shadow: 0 0 15px rgba(121, 82, 179, 0.4);
+        }
+
+        .day-header {
+            padding: 15px;
+            background: linear-gradient(90deg, #4fa3e3, #1d71b8);
+            color: white;
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+        }
+
+        .active-day .day-header {
+            background: linear-gradient(90deg, #7952b3, #4fa3e3);
+        }
+
+        .day-card.disabled-day {
+            opacity: 0.85;
+        }
+        
+        .disabled-day .day-header {
+            background: linear-gradient(90deg, #7ea4be, #5c84a0);
+        }
+
+        .day-header .day-title {
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .day-header .day-badge {
+            background: rgba(255, 255, 255, 0.25);
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+        }
+
+        .day-content {
+            padding: 10px 15px;
+            display: none; /* Се отвараат на клик */
+        }
+
+        /* Отворена состојба по дифолт за денешниот ден */
+        .active-day .day-content {
+            display: block;
+        }
+
+        /* Изглед на секоја задача на мобилен */
+        .task-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(164, 218, 249, 0.4);
+        }
+
+        .task-row:last-child {
+            border-bottom: none;
+        }
+
+        .task-info {
+            flex: 1;
+            padding-right: 10px;
+        }
+
+        .task-text {
+            font-size: 0.9rem;
+            font-weight: bold;
+            color: #1c445e;
+        }
+
+        .task-subtext {
+            font-size: 0.75rem;
+            color: #557a95;
+            display: block;
+            margin-top: 2px;
+        }
+
+        .task-points-badge {
+            font-size: 0.75rem;
+            background: rgba(116, 235, 213, 0.3);
+            color: #0b4f6c;
+            padding: 2px 6px;
+            border-radius: 6px;
+            margin-left: 5px;
+            font-weight: bold;
+        }
+
+        /* Заеднички контејнер за контроли за штиклирање */
+        .task-control {
+            display: flex;
+            align-items: center;
+        }
+
+        /* Мобилни убави checkboxes */
+        .checkbox-container {
+            display: inline-block;
+            position: relative;
+            cursor: pointer;
+            width: 26px;
+            height: 26px;
+        }
+
+        .checkbox-container input {
+            position: absolute;
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .checkmark {
+            position: absolute;
+            top: 0; left: 0;
+            height: 26px; width: 26px;
+            background-color: #ffffff;
+            border: 2px solid #a4daf9;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+        }
+
+        .checkbox-container input:checked ~ .checkmark {
+            background: linear-gradient(135deg, #4fa3e3, #7952b3);
+            border-color: #4fa3e3;
+        }
+
+        .checkmark:after {
+            content: "";
+            position: absolute;
+            display: none;
+        }
+
+        .checkbox-container input:checked ~ .checkmark:after {
+            display: block;
+        }
+
+        .checkbox-container .checkmark:after {
+            left: 8px; top: 4px;
+            width: 6px; height: 11px;
+            border: solid white;
+            border-width: 0 3px 3px 0;
+            transform: rotate(45deg);
+        }
+
+        /* Оневозможени контроли */
+        .checkbox-container input:disabled ~ .checkmark {
+            background-color: #e6edf2;
+            border-color: #cdd7de;
+            cursor: not-allowed;
+        }
+
+        /* Три споени кутии за јадење */
+        .triple-box-mobile {
+            display: flex;
+            gap: 8px;
+        }
+
+        /* ==================== ADMIN PANEL СТИЛОВИ (НА ДНОТО) ==================== */
+        .admin-section {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(12px);
+            border-radius: 20px;
+            padding: 20px;
+            border: 3px dashed var(--ice-blue);
+            box-shadow: 0 10px 25px rgba(0, 50, 100, 0.15);
+            margin-top: 20px;
+            width: 100%;
+        }
+
+        .admin-section h2 {
+            font-family: 'Mountains of Christmas', cursive;
+            margin: 0 0 15px 0;
+            color: #0b4f6c;
+            text-align: center;
+            font-size: 1.8rem;
+        }
+
+        .admin-days-summary {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 6px;
+            margin-bottom: 15px;
+        }
+
+        .admin-day-mini {
+            background: #e0f4ff;
+            padding: 8px 4px;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 0.8rem;
+            border: 1px solid rgba(164, 218, 249, 0.5);
+        }
+
+        .admin-day-mini .mini-name {
+            font-weight: bold;
+            color: #1d71b8;
+            margin-bottom: 2px;
+        }
+
+        .admin-day-mini .mini-score {
+            font-weight: bold;
+            color: #0b4f6c;
+        }
+
+        .admin-total-card {
+            background: linear-gradient(135deg, #4fa3e3, #7952b3);
+            color: white;
+            padding: 15px;
+            border-radius: 12px;
+            text-align: center;
+            margin-bottom: 15px;
+        }
+
+        .admin-total-card .card-title {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .admin-total-card .card-score {
+            font-size: 2.2rem;
+            font-weight: bold;
+            margin: 2px 0;
+        }
+
+        .badge-card {
+            background: white;
+            border-radius: 12px;
+            padding: 12px;
+            text-align: center;
+            border: 1px solid #e2e8f0;
+            font-weight: bold;
+        }
+
+        .badge-card .badge-label {
+            font-size: 0.75rem;
+            color: #78909c;
+            margin-bottom: 4px;
+        }
+
+        .badge-card .badge-value {
+            font-size: 1.2rem;
+            text-transform: uppercase;
+        }
+
+        /* Класи за нивата */
+        .bronze { color: #cd7f32; }
+        .silver { color: #92a1a9; }
+        .gold { color: #d4af37; }
+        .magic { color: #7952b3; }
+        .none { color: #a5b1b8; font-size: 0.95rem; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>❄️ Frozen Daily Planner ❄️</h1>
+    <div class="subtitle" id="current-day-banner">Loading schedule...</div>
+
+    <div id="mobile-days-container"></div>
+
+    <div class="admin-section">
+        <h2>❄️ Admin Panel</h2>
+        
+        <div class="admin-days-summary">
+            <div class="admin-day-mini"><div class="mini-name">Пон</div><div class="mini-score" id="adm-total-0">0</div></div>
+            <div class="admin-day-mini"><div class="mini-name">Вто</div><div class="mini-score" id="adm-total-1">0</div></div>
+            <div class="admin-day-mini"><div class="mini-name">Сре</div><div class="mini-score" id="adm-total-2">0</div></div>
+            <div class="admin-day-mini"><div class="mini-name">Чет</div><div class="mini-score" id="adm-total-3">0</div></div>
+            <div class="admin-day-mini"><div class="mini-name">Пет</div><div class="mini-score" id="adm-total-4">0</div></div>
+            <div class="admin-day-mini"><div class="mini-name">Саб</div><div class="mini-score" id="adm-total-5">0</div></div>
+            <div class="admin-day-mini"><div class="mini-name">Нед</div><div class="mini-score" id="adm-total-6">0</div></div>
+        </div>
+
+        <div class="admin-total-card">
+            <div class="card-title">Вкупно неделни поени</div>
+            <div class="card-score" id="adm-grand-total">0</div>
+            <div style="font-size:0.75rem;">од макс. 105 поени</div>
+        </div>
+
+        <div class="badge-card" id="adm-badge-box">
+            <div class="badge-label">✨ ТЕКОВНО ОСВОЕНО НИВО ✨</div>
+            <div class="badge-value none" id="adm-badge-text">Нема освоено ниво</div>
+        </div>
+    </div>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { getFirestore, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyBu8RB75uSoqz-xlhCh5DRCznWqcWJitZM",
+        authDomain: "frozendailyplanner.firebaseapp.com",
+        projectId: "frozendailyplanner",
+        storageBucket: "frozendailyplanner.firebasestorage.app",
+        messagingSenderId: "536476877644",
+        appId: "1:536476877644:web:e7d2662e11474ea2f8c5e9",
+        measurementId: "G-N9FFHYHHXQ"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    // Дефиниции на задачи
+    const tasks = [
+        { id: "task1", name: "🛏️ Најдобар кревет", sub: "ќебиња + корсет", pts: 2 },
+        { id: "task2", name: "🍋 Лимун детокс", sub: "", pts: 1 },
+        { id: "task3", name: "🍎 Витаминска бомба", sub: "овошје", pts: 1 },
+        { id: "task4", name: "💊 Пиење витамини", sub: "", pts: 1 },
+        { id: "task5", name: "✨ Чисто лице", sub: "без допирање", pts: 1 },
+        { id: "task6", name: "🧘 Вежби за исправање грб", sub: "ceac", pts: 1 },
+        { id: "task7", name: "🧹 Брзо чистење", sub: "соба/биро", pts: 2 },
+        { id: "task8", name: "🧺 Помагање со сушара", sub: "", pts: 1 },
+        { id: "task9", name: "🍽️ Бришење маса", sub: "Појадок / Ручек / Вечера", type: "meals", pts: 3 },
+        { id: "task10", name: "📝 Мајстор за евиденција", sub: "оваа листа", pts: 1 }
+    ];
+
+    const dayNames = ["Понеделник", "Вторник", "Среда", "Четврток", "Петок", "Сабота", "Недела"];
+    const shortDays = ["Пон", "Вто", "Сре", "Чет", "Пет", "Саб", "Нед"];
+
+    // Калкулација за денешниот локален ден
+    let currentJsDay = new Date().getDay(); 
+    let currentDayIndex = currentJsDay === 0 ? 6 : currentJsDay - 1; 
+
+    document.getElementById("current-day-banner").innerText = `Денес е ${dayNames[currentDayIndex]}`;
+
+    // Рендерирање на деновите (картичките) на мобилен
+    const container = document.getElementById("mobile-days-container");
+    
+    dayNames.forEach((dayName, dIndex) => {
+        const isCurrent = dIndex === currentDayIndex;
+        
+        let card = document.createElement("div");
+        card.className = `day-card ${isCurrent ? 'active-day' : 'disabled-day'}`;
+        card.id = `card-day-${dIndex}`;
+
+        let html = `
+            <div class="day-header" onclick="toggleCard(${dIndex})">
+                <div class="day-title">
+                    <span>${isCurrent ? '⭐' : '❄️'}</span> ${dayName} ${isCurrent ? '(Денес)' : ''}
+                </div>
+                <div class="day-badge" id="badge-score-day-${dIndex}">0 поени</div>
+            </div>
+            <div class="day-content" id="content-day-${dIndex}">
+        `;
+
+        tasks.forEach(task => {
+            html += `<div class="task-row">
+                <div class="task-info">
+                    <span class="task-text">${task.name}</span>
+                    <span class="task-points-badge">+${task.pts}</span>
+                    ${task.sub ? `<span class="task-subtext">${task.sub}</span>` : ''}
+                </div>
+                <div class="task-control">`;
+
+            if (task.type === "meals") {
+                // Три посебни штикли за оброци
+                html += `<div class="triple-box-mobile">
+                    <label class="checkbox-container"><input type="checkbox" class="meal-check" data-day="${dIndex}" id="${task.id}-${dIndex}-0" ${!isCurrent ? 'disabled' : ''}><span class="checkmark"></span></label>
+                    <label class="checkbox-container"><input type="checkbox" class="meal-check" data-day="${dIndex}" id="${task.id}-${dIndex}-1" ${!isCurrent ? 'disabled' : ''}><span class="checkmark"></span></label>
+                    <label class="checkbox-container"><input type="checkbox" class="meal-check" data-day="${dIndex}" id="${task.id}-${dIndex}-2" ${!isCurrent ? 'disabled' : ''}><span class="checkmark"></span></label>
+                </div>`;
+            } else {
+                // Стандардна штикла
+                html += `<label class="checkbox-container">
+                    <input type="checkbox" class="day-check" data-task-id="${task.id}" data-day="${dIndex}" data-pts="${task.pts}" id="${task.id}-${dIndex}" ${!isCurrent ? 'disabled' : ''}>
+                    <span class="checkmark"></span>
+                </label>`;
+            }
+
+            html += `</div></div>`;
+        });
+
+        html += `</div>`;
+        card.innerHTML = html;
+        container.appendChild(card);
+    });
+
+    // Експонирање на функцијата за отварање/затварање картички
+    window.toggleCard = function(dIndex) {
+        const content = document.getElementById(`content-day-${dIndex}`);
+        if (content.style.display === "block") {
+            content.style.display = "none";
+        } else {
+            content.style.display = "block";
+        }
+    }
+
+    // Единствена моќна функција за пресметка (И за деновите и за Админот одеднаш)
+    function runLiveCalculator() {
+        let dayTotals = [0, 0, 0, 0, 0, 0, 0];
+        let grandTotal = 0;
+
+        // 1. Пресметка за стандардни checkboxes
+        document.querySelectorAll(".day-check").forEach(box => {
+            if (box.checked) {
+                const day = parseInt(box.getAttribute("data-day"));
+                const pts = parseInt(box.getAttribute("data-pts"));
+                dayTotals[day] += pts;
+            }
+        });
+
+        // 2. Пресметка за оброци
+        document.querySelectorAll(".meal-check").forEach(box => {
+            if (box.checked) {
+                const day = parseInt(box.getAttribute("data-day"));
+                dayTotals[day] += 1;
+            }
+        });
+
+        // 3. Ажурирање на визуелните вредности низ екранот
+        for (let day = 0; day < 7; day++) {
+            // Во картичката горе
+            document.getElementById(`badge-score-day-${day}`).innerText = `${dayTotals[day]} поени`;
+            // Во админ делот долу
+            document.getElementById(`adm-total-${day}`).innerText = dayTotals[day];
+            grandTotal += dayTotals[day];
+        }
+
+        // Ажурирање на големиот збир во админ
+        document.getElementById("adm-grand-total").innerText = grandTotal;
+
+        // 4. Логика за административно ниво
+        const bText = document.getElementById("adm-badge-text");
+        const bBox = document.getElementById("adm-badge-box");
+        bText.className = "badge-value";
+
+        if (grandTotal >= 90 && grandTotal <= 100) {
+            bText.innerText = "🏆 Златно Ниво 👑"; bText.classList.add("gold");
+            bBox.style.backgroundColor = "#fffdf0";
+        } else if (grandTotal >= 75 && grandTotal <= 89) {
+            bText.innerText = "🥈 Сребрено Ниво ❄️"; bText.classList.add("silver");
+            bBox.style.backgroundColor = "#f7f9fa";
+        } else if (grandTotal >= 50 && grandTotal <= 74) {
+            bText.innerText = "🥉 Бронзено Ниво 🪵"; bText.classList.add("bronze");
+            bBox.style.backgroundColor = "#fff9f5";
+        } else if (grandTotal > 100) {
+            bText.innerText = "🌟 Елса Магично Ниво ✨"; bText.classList.add("magic");
+            bBox.style.backgroundColor = "#e0f4ff";
+        } else {
+            bText.innerText = "Под 50 поени (Нема ниво)"; bText.classList.add("none");
+            bBox.style.backgroundColor = "white";
+        }
+    }
+
+    // Зачувување во Firestore
+    async function saveAppState() {
+        let state = {};
+        document.querySelectorAll('input[type="checkbox"]').forEach(box => {
+            state[box.id] = box.checked;
+        });
+        try {
+            await setDoc(doc(db, "plannerData", "weeklyState"), state);
+        } catch (e) { console.error("Грешка при зачувување:", e); }
+    }
+
+    // Вчитување од Firestore
+    async function loadAppState() {
+        try {
+            const snap = await getDoc(doc(db, "plannerData", "weeklyState"));
+            if (snap.exists()) {
+                const data = snap.data();
+                Object.keys(data).forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.checked = data[id];
+                });
+            }
+            runLiveCalculator();
+        } catch (e) { console.error("Грешка при вчитување:", e); }
+    }
+
+    // Кога корисникот ќе направи промена на штиклата
+    document.addEventListener("change", async function(e) {
+        if (e.target.classList.contains("day-check") || e.target.classList.contains("meal-check")) {
+            runLiveCalculator();
+            await saveAppState();
+        }
+    });
+
+    // Иницијализација
+    await loadAppState();
+</script>
+
+</body>
+</html>
