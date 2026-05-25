@@ -300,6 +300,7 @@
             text-align: center;
             border: 1px solid #e2e8f0;
             font-weight: bold;
+            margin-bottom: 10px;
         }
 
         .badge-card .badge-label {
@@ -313,10 +314,61 @@
             text-transform: uppercase;
         }
 
-        .bronze { color: #cd7f32; }
-        .silver { color: #92a1a9; }
-        .gold { color: #d4af37; }
-        .none { color: #a5b1b8; font-size: 0.95rem; }
+        /* ==================== СТАТИСТИКА / ИСТОРИЈА СТИЛОВИ ==================== */
+        .history-section {
+            background: rgba(255, 255, 255, 0.85);
+            border-radius: 20px;
+            padding: 15px;
+            margin-top: 15px;
+            border: 2px solid #ffffff;
+            box-shadow: 0 8px 20px rgba(0, 50, 100, 0.1);
+            width: 100%;
+        }
+
+        .history-section h3 {
+            font-family: 'Mountains of Christmas', cursive;
+            margin: 0 0 12px 0;
+            color: #0b4f6c;
+            text-align: center;
+            font-size: 1.5rem;
+        }
+
+        .history-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 200px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        .history-row-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: white;
+            padding: 8px 12px;
+            border-radius: 10px;
+            border: 1px solid #e2e8f0;
+            font-size: 0.85rem;
+            font-weight: bold;
+        }
+
+        .history-week-name {
+            color: #2c3e50;
+        }
+
+        .history-badge-pill {
+            padding: 4px 8px;
+            border-radius: 8px;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+        }
+
+        .bronze { color: #cd7f32; background-color: #fff9f5; }
+        .silver { color: #5c6bc0; background-color: #f5f6ff; }
+        .gold { color: #d4af37; background-color: #fffdf0; }
+        .none { color: #a5b1b8; background-color: #f8f9fa; font-size: 0.95rem; }
     </style>
 </head>
 <body>
@@ -350,6 +402,13 @@
             <div class="badge-value none" id="adm-badge-text">Нема освоено ниво</div>
         </div>
     </div>
+
+    <div class="history-section">
+        <h3>🏆 League Trophies</h3>
+        <div class="history-grid" id="history-showcase-container">
+            <div style="text-align:center; color:#a5b1b8; font-size:0.8rem; padding:10px;">Се вчитува историјата на беџови...</div>
+        </div>
+    </div>
 </div>
 
 <script type="module">
@@ -369,14 +428,33 @@
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
 
-    // Вратени се сите оригинални кутии, а вежбите имаат 1 кутија која вреди 3 поени благодарение на 'weight' својството
+    // Вкупниот број на активни кутии/тежини во системот е 112 (16 поени дневно * 7 дена)
+    const MAX_REAL_POINTS = 112;
+
+    function getWeeklyDocumentId(offsetWeeks = 0) {
+        const today = new Date();
+        if(offsetWeeks > 0) {
+            today.setDate(today.getDate() - (offsetWeeks * 7));
+        }
+        const firstDayOfYear = new Date(today.getFullYear(), 0, 1);
+        const pastDaysOfYear = (today - firstDayOfYear) / 86400000;
+        const weekNumber = Math.ceil((pastDaysOfYear + firstDayOfYear.getDay() + 1) / 7);
+        return {
+            id: `weeklyState_Year${today.getFullYear()}_Week${weekNumber}`,
+            label: `Недела ${weekNumber} (${today.getFullYear()})`
+        };
+    }
+
+    const currentWeekInfo = getWeeklyDocumentId(0);
+    const currentWeekDocId = currentWeekInfo.id;
+
     const tasks = [
-        { id: "task1", name: "🛏️ Најдобар кревет", sub: "ќебиња + корсет", boxes: 2, weight: 1 },
+        { id: "task1", name: "🛏️ Најдобар кревет", sub: "ќебиња + corset", boxes: 2, weight: 1 },
         { id: "task2", name: "🍋 Лимун детокс", sub: "", boxes: 1, weight: 1 },
         { id: "task3", name: "🍎 Витаминска бомба", sub: "овошје", boxes: 1, weight: 1 },
         { id: "task4", name: "💊 Пиење витамини", sub: "", boxes: 1, weight: 1 },
         { id: "task5", name: "✨ Чисто лице", sub: "без допирање", boxes: 1, weight: 1 },
-        { id: "task6", name: "🧘 Вежби за исправање грб", sub: "SEAS вежби (Вреди 3 поени!)", boxes: 1, weight: 3, special: true }, // 1 кутија = 3 поени
+        { id: "task6", name: "🧘 Вежби за исправање грб", sub: "SEAS вежби (Вреди 3 поени!)", boxes: 1, weight: 3, special: true }, 
         { id: "task7", name: "🧹 Брзо чистење", sub: "соба / биро", boxes: 2, weight: 1 },
         { id: "task8", name: "🧺 Помагање со сушара", sub: "", boxes: 1, weight: 1 },
         { id: "task9", name: "🍽️ Бришење маса", sub: "Појадок / Ручек / Вечера", boxes: 3, weight: 1 },
@@ -388,7 +466,7 @@
     let currentJsDay = new Date().getDay(); 
     let currentDayIndex = currentJsDay === 0 ? 6 : currentJsDay - 1; 
 
-    document.getElementById("current-day-banner").innerText = `Денес е ${dayNames[currentDayIndex]}`;
+    document.getElementById("current-day-banner").innerText = `Денес е ${dayNames[currentDayIndex]} • ${currentWeekInfo.label}`;
 
     const container = document.getElementById("mobile-days-container");
     
@@ -440,7 +518,19 @@
         content.style.display = (content.style.display === "block") ? "none" : "block";
     }
 
-    // Калкулатор кој ги множи поените за вежбање со 3
+    // Функција која ја пресметува значката според поените
+    function calculateBadgeDetails(convertedScore) {
+        if (convertedScore >= 45.0) {
+            return { text: "🏆 Елса (Злато)", class: "gold" };
+        } else if (convertedScore >= 35.0 && convertedScore < 45.0) {
+            return { text: "🥈 Ана (Сребро)", class: "silver" };
+        } else if (convertedScore >= 25.0 && convertedScore < 35.0) {
+            return { text: "🥉 Олаф (Бронза)", class: "bronze" };
+        } else {
+            return { text: "❄️ Почетник", class: "none" };
+        }
+    }
+
     function runLiveCalculator() {
         let dayScores = [0, 0, 0, 0, 0, 0, 0];
         let totalRealPoints = 0;
@@ -459,9 +549,7 @@
             document.getElementById(`adm-total-${day}`).innerText = `${dayScores[day]} поени`;
         }
 
-        // КОНВЕРЗИЈА НА СКАЛА ДО МАКСИМУМ 50 ПОЕНИ
-        // Максимални можни поени во неделата се 112 (16 поени на ден * 7 дена)
-        let convertedPoints = (totalRealPoints / 112) * 50;
+        let convertedPoints = (totalRealPoints / MAX_REAL_POINTS) * 50;
         let finalScore = convertedPoints.toFixed(1);
 
         document.getElementById("adm-grand-total").innerText = finalScore;
@@ -470,19 +558,69 @@
         const bBox = document.getElementById("adm-badge-box");
         bText.className = "badge-value";
 
-        if (convertedPoints >= 45.0) {
-            bText.innerText = "🏆 Златно Ниво - Кралица Елса 👑"; bText.classList.add("gold");
-            bBox.style.backgroundColor = "#fffdf0";
-        } else if (convertedPoints >= 35.0 && convertedPoints < 45.0) {
-            bText.innerText = "🥈 Сребрено Ниво - Принцеза Ана ❄️"; bText.classList.add("silver");
-            bBox.style.backgroundColor = "#f7f9fa";
-        } else if (convertedPoints >= 25.0 && convertedPoints < 35.0) {
-            bText.innerText = "🥉 Бронзено Ниво - Олаф 🪵"; bText.classList.add("bronze");
-            bBox.style.backgroundColor = "#fff9f5";
-        } else {
-            bText.innerText = "Продолжи да се трудиш! ✨"; bText.classList.add("none");
-            bBox.style.backgroundColor = "white";
+        const currentBadge = calculateBadgeDetails(convertedPoints);
+        bText.innerText = currentBadge.text === "🏆 Елса (Злато)" ? "🏆 Златно Ниво - Кралица Елса 👑" :
+                          currentBadge.text === "🥈 Ана (Сребро)" ? "🥈 Сребрено Ниво - Принцеза Ана ❄️" :
+                          currentBadge.text === "🥉 Олаф (Бронза)" ? "🥉 Бронзено Ниво - Олаф 🪵" : "Продолжи да се трудиш! ✨";
+        bText.classList.add(currentBadge.class);
+
+        if (currentBadge.class === "gold") bBox.style.backgroundColor = "#fffdf0";
+        else if (currentBadge.class === "silver") bBox.style.backgroundColor = "#f7f9fa";
+        else if (currentBadge.class === "bronze") bBox.style.backgroundColor = "#fff9f5";
+        else bBox.style.backgroundColor = "white";
+    }
+
+    // Паметна функција која ги вчитува претходните 5 недели во Салонот на Трофеи
+    async function loadHistoryShowcase() {
+        const historyContainer = document.getElementById("history-showcase-container");
+        historyContainer.innerHTML = ""; // Го чистиме почетниот текст
+
+        let rowsHtml = "";
+        
+        // Вртиме јамка за тековната недела и претходните 4 недели (вкупно 5 недели статистика)
+        for (let i = 0; i < 5; i++) {
+            const wInfo = getWeeklyDocumentId(i);
+            try {
+                const snap = await getDoc(doc(db, "plannerData", wInfo.id));
+                let weekRealPoints = 0;
+
+                if (snap.exists()) {
+                    const data = snap.data();
+                    
+                    // Ги бараме сите штиклирани кутии во таа стара недела за да пресметаме резултат
+                    Object.keys(data).forEach(boxId => {
+                        if (data[boxId] === true) {
+                            // Проверуваме дали кутијата припаѓа на вежбите за грб (task6) за да и дадеме 3 поени тежина
+                            if (boxId.startsWith("task6")) {
+                                weekRealPoints += 3;
+                            } else {
+                                weekRealPoints += 1;
+                            }
+                        }
+                    });
+                }
+
+                let convertedPoints = (weekRealPoints / MAX_REAL_POINTS) * 50;
+                let badge = calculateBadgeDetails(convertedPoints);
+                
+                // Доколку нема поени воопшто и тоа е некоја идна/помината недела што не е чепната, ја бележиме како празна
+                let displayScore = convertedPoints.toFixed(1);
+                let labelSuffix = (i === 0) ? " (Тековна)" : "";
+
+                rowsHtml += `
+                    <div class="history-row-item">
+                        <span class="history-week-name">🗓️ ${wInfo.label}${labelSuffix}</span>
+                        <div>
+                            <span style="color:#78909c; margin-right:8px;">${displayScore}/50</span>
+                            <span class="history-badge-pill ${badge.class}">${badge.text}</span>
+                        </div>
+                    </div>
+                `;
+            } catch (e) {
+                console.error("Грешка при вчитување историја:", e);
+            }
         }
+        historyContainer.innerHTML = rowsHtml;
     }
 
     async function saveAppState() {
@@ -491,13 +629,15 @@
             state[box.id] = box.checked;
         });
         try {
-            await setDoc(doc(db, "plannerData", "weeklyState"), state);
+            await setDoc(doc(db, "plannerData", currentWeekDocId), state);
+            // По секое зачувување, ја освежуваме историјата долу за веднаш да се рефлектираат поените
+            await loadHistoryShowcase();
         } catch (e) { console.error(e); }
     }
 
     async function loadAppState() {
         try {
-            const snap = await getDoc(doc(db, "plannerData", "weeklyState"));
+            const snap = await getDoc(doc(db, "plannerData", currentWeekDocId));
             if (snap.exists()) {
                 const data = snap.data();
                 Object.keys(data).forEach(id => {
@@ -506,6 +646,8 @@
                 });
             }
             runLiveCalculator();
+            // Ја вчитуваме историјата на почетокот на апликацијата
+            await loadHistoryShowcase();
         } catch (e) { console.error(e); }
     }
 
